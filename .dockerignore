@@ -1,0 +1,49 @@
+# Build artifacts
+target/
+*.jar
+*.war
+*.class
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Git
+.git/
+.gitignore
+.gitattributes
+
+# Documentation
+*.md
+!README.md
+
+# Logs
+*.log
+logs/
+
+# Environment
+.env
+.env.local
+*.env
+
+# Maven wrapper (we'll use it in Docker)
+# .mvn/
+# mvnw
+# mvnw.cmd
+
+# Docker
+docker-compose*.yml
+Dockerfile
+.dockerignore
+
+# Test files
+src/test/
+
