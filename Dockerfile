@@ -1,40 +1,29 @@
-# Multi-stage build for Spring Boot application
-# Stage 1: Build
-FROM maven:3.9.11-eclipse-temurin-24 AS build
+# Build stage: Maven + Temurin 24 JDK
+FROM maven:3.9.11-eclipse-temurin-25-noble AS build
+WORKDIR /workspace
 
-WORKDIR /app
-
-# Copy pom.xml and download dependencies (cached layer)
+# copy pom and download dependencies to leverage cache
 COPY pom.xml .
-COPY mvnw .
-COPY .mvn .mvn
-RUN mvn dependency:go-offline -B
+RUN mvn -B -f pom.xml -DskipTests dependency:go-offline
 
-# Copy source code
-COPY src ./src
+# copy source and build the project
+COPY . .
+RUN mvn -B -DskipTests package
 
-# Build the application
-RUN mvn clean package -DskipTests
-
-# Stage 2: Runtime
-FROM eclipse-temurin:24-jre-alpine
-
+# Runtime stage: Temurin 24 JRE
+FROM eclipse-temurin:25-jre-noble
 WORKDIR /app
 
-# Create non-root user
-RUN addgroup -S spring && adduser -S spring -G spring
-USER spring:spring
+# copy the built jar (adjust glob if your artifact name is known)
+COPY --from=build /workspace/target/*.jar app.jar
 
-# Copy JAR from build stage
-COPY --from=build /app/target/psychotest-platform-*.jar app.jar
+# defaults: dev profile and port 8091 (can be overridden with -e)
+ENV SPRING_PROFILES_ACTIVE=dev
+#ENV PORT=8092
+ENV JAVA_OPTS=""
 
-# Expose port
-EXPOSE 8080
+#EXPOSE 8092
 
-# Health check
-HEALTHCHECK --interval=30s --timeout=3s --start-period=60s --retries=3 \
-  CMD wget --no-verbose --tries=1 --spider http://localhost:8080/actuator/health || exit 1
-
-# Run the application
-ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-XX:MaxRAMPercentage=75.0", "-Djava.security.egd=file:/dev/./urandom", "-jar", "app.jar"]
-
+# allow passing JAVA_OPTS and override profile/port via env vars
+#ENTRYPOINT ["sh","-c","java $JAVA_OPTS -Dspring.profiles.active=${SPRING_PROFILES_ACTIVE} -Dserver.port=${PORT} -jar /app/app.jar"]
+ENTRYPOINT ["sh","-c","java $JAVA_OPTS -Dspring.profiles.active=${SPRING_PROFILES_ACTIVE} -jar /app/app.jar"]
